@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOC-APEX 발표</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #fff; color: #0f172a; user-select: none; }
+  .screen { position: fixed; inset: 0; background: #fff; display: none; z-index: 2; }
+  .screen.on { display: flex; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden; }
+  iframe.on { visibility: visible; z-index: 3; }
+  button { cursor: pointer; background: #fff; color: inherit; border: 1px solid #d8dee6; border-radius: 10px; font-size: 16px; font-weight: 600; }
+  button:hover:not(:disabled) { border-color: #0e4a84; color: #0e4a84; }
+  button:disabled { cursor: default; color: #a8b2bf; }
+
+  #home { flex-direction: column; align-items: center; justify-content: center; gap: 40px; }
+  #home h1 { font-size: 44px; letter-spacing: -0.03em; text-align: center; }
+  #home p { margin-top: 8px; font-size: 16px; color: #64748b; text-align: center; }
+  #menu { display: flex; flex-direction: column; gap: 12px; width: 280px; }
+  #menu button { height: 54px; }
+  #status { font-size: 13px; color: #64748b; min-height: 18px; }
+
+  #settings { flex-direction: column; padding: 40px 48px; overflow-y: auto; }
+  #settings header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+  #settings h2 { font-size: 24px; }
+  #back { padding: 9px 18px; font-size: 14px; }
+  #grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; }
+  .card { padding: 10px; text-align: left; }
+  .card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid #e5e9ef; border-radius: 6px; background: #f6f8fa; }
+  .card span { display: block; margin-top: 8px; font-size: 14px; }
+  .card.now { border-color: #0e4a84; border-width: 2px; padding: 9px; }
+
+  #app-home { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 4; display: none; padding: 6px 12px; font-size: 12px; opacity: 0.7; }
+  #app-home:hover { opacity: 1; }
+  /* 장면 위에 겹쳐 띄우는 앱 작은 창 */
+  iframe.win { inset: auto; width: 1920px; height: 1080px; transform-origin: 0 0; z-index: 4; border-radius: 15px; }
+  iframe.win.enter { animation: appin .5s .45s both; }
+  @keyframes appin { from { opacity: 0; } to { opacity: 1; } }
+  #app-zoom { position: fixed; z-index: 5; display: none; padding: 6px 14px; font-size: 13px; transform: translateX(-100%); }
+  #slide-where { position: fixed; right: 64px; top: 56px; z-index: 4; padding: 14px 22px 12px; border-radius: 16px; background: rgba(255,255,255,.88); display: none; }
+  #slide-where.on { display: block; }
+  #slide-where strong { display: block; margin-bottom: 10px; font-size: 22px; font-weight: 800; color: #0e4a84; }
+  #slide-where svg { display: block; }
+</style>
+</head>
+<body>
+  <section id="home" class="screen on">
+    <div>
+      <h1>TOC-APEX</h1>
+      <p>AI-based Predictive Energy eXecution</p>
+    </div>
+    <div id="menu">
+      <button id="resume" hidden>이어서 발표</button>
+      <button id="start" disabled>발표 시작</button>
+      <button id="open-settings" disabled>발표 설정</button>
+      <button id="open-app" disabled>TOC-APEX 접속</button>
+    </div>
+    <div id="status">준비 중... 발표 자료를 불러오고 있습니다.</div>
+  </section>
+
+  <section id="settings" class="screen">
+    <header><h2>발표 설정</h2><button id="back">홈으로 (Home)</button></header>
+    <div id="grid"></div>
+  </section>
+
+  <iframe id="deck" title="발표 장면"></iframe>
+  <iframe id="slides" title="3D 발표 장면"></iframe>
+  <iframe id="app" title="TOC-APEX"></iframe>
+  <button id="app-home">홈 (Home)</button>
+  <button id="app-zoom">크게 보기</button>
+  <div id="slide-where"><strong>BIM 및 환경 물리 데이터 구축</strong><svg width="340" height="20" viewBox="0 0 340 20"><path d="M20 10H100M124 10H208M232 10H316" stroke="#cbd5e1" stroke-width="3"/><circle cx="10" cy="10" r="8" fill="#fff" stroke="#94a3b8" stroke-width="2.5"/><circle cx="112" cy="10" r="9" fill="#0e4a84"/><g fill="#fff" stroke="#94a3b8" stroke-width="2.5"><circle cx="220" cy="10" r="8"/><circle cx="328" cy="10" r="8"/></g></svg></div>
+
+<script>
+  // 발표 순서. deck = deck.html의 몇 번째 장면, slides = 원본 3D 발표의 내부 단계
+  const SLIDES = [
+    { src: 'slides', step: 4 },                        // 표지
+    ...Array.from({ length: 9 }, (_, index) => ({ src: 'deck', index, steps: { 1: 2, 2: 2, 7: 2, 8: 2 }[index] || 1 })), // 목차 ~ 안티그래비티 (steps: 방향키 단계 수)
+    ...[5, 6, 7, 8].map(step => ({ src: 'slides', step })),             // 기존 3D·평면·횡단면 (안티그래비티 다음 배치)
+    ...Array.from({ length: 6 }, (_, k) => ({ src: 'deck', index: k + 9, steps: { 13: 3 }[k + 9] || 1 })), // 간섭검토 ~ 환경분석
+    // 3·4부: TOC-APEX ~ 기대효과. app = 장면 위 작은 창에 띄울 앱 화면, win = 창의 [x, y, 너비] (1920×1080 기준)
+    ...[null, null, 'hero', 'powerctrl', 'control', 'database', null, null, null, 'database', null, null].map((app, k) => ({
+      src: 'deck', index: k + 15, app, win: k === 9 ? [500, 220, 1320] : [210, 200, 1500],
+    })),
+    { src: 'deck', index: 27 },                         // 감사합니다
+  ];
+  const $ = id => document.getElementById(id);
+  const frames = { deck: $('deck'), slides: $('slides'), app: $('app') };
+  const ready = { deck: false, slides: false, app: false };
+  let cur = 0;
+  let sub = 0; // 장면 안에서의 단계
+  let view = 'home';
+  let step = 4;
+  let started = false;
+
+  let zoomed = false; // 작은 창을 전체 화면으로 키운 상태
+  const appScene = () => view === 'deck' && SLIDES[cur].app ? SLIDES[cur] : null;
+
+  // 앱 작은 창의 위치·크기를 장면(1920×1080) 좌표에 맞춤
+  function layoutApp() {
+    const s = appScene(), f = frames.app, btn = $('app-zoom');
+    f.classList.toggle('win', !!s && !zoomed);
+    f.style.cssText = '';
+    btn.style.display = s ? 'block' : 'none';
+    if (!s) return;
+    const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+    const [x, y, w] = s.win;
+    const left = innerWidth / 2 + (x - 960) * k, top = innerHeight / 2 + (y - 540) * k;
+    btn.textContent = zoomed ? '작게 보기' : '크게 보기';
+    btn.style.left = zoomed ? `${innerWidth / 2 + 150}px` : `${left + w * k}px`;
+    btn.style.top = zoomed ? '10px' : `${top - 40}px`;
+    if (zoomed) { f.style.zIndex = 4; return; }
+    f.style.left = `${left}px`;
+    f.style.top = `${top}px`;
+    f.style.transform = `scale(${k * w / 1920})`;
+  }
+  addEventListener('resize', layoutApp);
+
+  const post = (name, msg) => frames[name].contentWindow.postMessage(msg, '*');
+  const slideNo = () => cur + 1;
+
+  function show(next) {
+    view = next;
+    $('home').classList.toggle('on', next === 'home');
+    $('settings').classList.toggle('on', next === 'settings');
+    $('app-home').style.display = next === 'app' ? 'block' : 'none';
+    zoomed = false;
+    const win = appScene();
+    for (const [name, frame] of Object.entries(frames)) {
+      const on = next === name || (name === 'app' && !!win);
+      frame.classList.toggle('on', on);
+      if (name === 'app' && ready.app) post('app', { cmd: 'view', mode: win?.app });
+      if (ready[name]) post(name, { cmd: on ? 'resume' : 'pause', focus: next === name });
+      if (next === name) frame.focus();
+    }
+    layoutApp();
+    frames.app.classList.remove('enter');
+    if (win) { void frames.app.offsetWidth; frames.app.classList.add('enter'); }
+    $('slide-where').classList.toggle('on', next === 'slides' && cur >= 10 && cur <= 13); // 11~14번: 2부 목차
+    if (next === 'home') { window.focus(); $('resume').hidden = !started; }
+    if (next === 'settings') {
+      [...$('grid').children].forEach((c, i) => c.classList.toggle('now', started && i + 1 === slideNo()));
+    }
+    document.activeElement?.blur?.();
+    if (frames[next]) frames[next].focus();
+  }
+
+  // move: 바로 옆 장면으로 넘길 때 'next' 또는 'prev'
+  function playFrom(i, move) {
+    const from = SLIDES[cur], to = SLIDES[i];
+    const showing = view === from.src;
+    started = true;
+    cur = i;
+    const back = move === 'prev';
+    sub = back ? (to.steps || 1) - 1 : 0;
+    show(to.src);
+    if (to.src === 'deck') { post('deck', { cmd: 'go', index: to.index, step: sub, done: back && to.steps > 1 }); return; }
+    // 3D 장면끼리 이어지면 원본의 전환 모션을 그대로 사용
+    const adjacent = move && showing && from.src === 'slides' && Math.abs(to.step - from.step) === 1;
+    if (adjacent) post('slides', { cmd: move });
+    else if (i === 0 && move !== 'prev') post('slides', { cmd: 'intro' });
+    else post('slides', { cmd: 'jump', step: to.step });
+  }
+  function resume() { show(SLIDES[cur].src); }
+
+  SLIDES.forEach((s, i) => {
+    const card = document.createElement('button');
+    card.className = 'card';
+    card.innerHTML = `<img src="thumbs/${i + 1}.jpg" alt=""><span>${i + 1}</span>`;
+    card.onclick = () => playFrom(i);
+    $('grid').appendChild(card);
+  });
+
+  $('start').onclick = () => playFrom(0);
+  $('resume').onclick = resume;
+  $('open-settings').onclick = () => show('settings');
+  $('back').onclick = () => show('home');
+  $('open-app').onclick = () => show('app');
+  $('app-home').onclick = () => show('home');
+  $('app-zoom').onclick = () => { zoomed = !zoomed; frames.app.classList.remove('enter'); layoutApp(); };
+
+  function onKey(key) {
+    if (key === 'Home') { show('home'); return; }
+    if (view !== 'slides' && view !== 'deck') return;
+    if (key === 'ArrowRight' || key === 'PageDown' || key === ' ') {
+      if (cur === 0 && step < 4) post('slides', { cmd: 'next' });      // 시작 모션 건너뛰기
+      else if (sub + 1 < (SLIDES[cur].steps || 1)) post('deck', { cmd: 'step', step: ++sub });
+      else if (cur + 1 < SLIDES.length) playFrom(cur + 1, 'next');
+    }
+    if (key === 'ArrowLeft' || key === 'PageUp') {
+      if (sub > 0) post('deck', { cmd: 'step', step: --sub });
+      else if (cur > 0) playFrom(cur - 1, 'prev');
+    }
+  }
+  window.addEventListener('keydown', e => {
+    if (!['Home', 'ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp', ' '].includes(e.key)) return;
+    if (view === 'home' && e.key === ' ') return;
+    e.preventDefault();
+    if (!e.repeat) onKey(e.key);
+  });
+
+  window.addEventListener('message', e => {
+    const name = Object.keys(frames).find(n => frames[n].contentWindow === e.source);
+    if (!name) return;
+    const msg = e.data || {};
+    if (msg.type === 'key') onKey(msg.key);
+    if (msg.type === 'step') step = msg.step;
+    if (msg.type === 'error') $('status').textContent = `불러오기 실패 (${name === 'app' ? 'TOC-APEX' : '슬라이드'}): ${msg.message}. 인터넷 연결을 확인하고 새로고침하세요.`;
+    if (msg.type === 'ready') {
+      ready[name] = true;
+      post(name, { cmd: 'pause' });
+      if (name === 'deck') {
+        frames.slides.src = 'slides.html';
+      } else if (name === 'slides') {
+        $('status').textContent = '준비 중... TOC-APEX를 불러오고 있습니다.';
+        frames.app.src = 'app.html';
+      } else {
+        $('status').textContent = '준비 완료';
+        ['start', 'open-settings', 'open-app'].forEach(id => $(id).disabled = false);
+      }
+    }
+  });
+
+  frames.deck.src = 'deck.html';
+</script>
+</body>
+</html>
